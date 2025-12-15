@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Shot Roulette 🥂</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Kanit:ital,wght@0,300;0,600;1,900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --danger: #ff003c;
+        }
+
+        body {
+            margin: 0;
+            background-color: #050510;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(188, 19, 254, 0.2) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 243, 255, 0.2) 0%, transparent 40%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Kanit', sans-serif;
+            overflow: hidden;
+            color: white;
+            position: relative; /* สำคัญสำหรับ Overlay */
+        }
+
+        /* --- Header Style --- */
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2rem;
+            margin: 0;
+            text-transform: uppercase;
+            background: linear-gradient(to right, var(--neon-blue), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(188, 19, 254, 0.5);
+            letter-spacing: 3px;
+            z-index: 1;
+        }
+
+        p.subtitle {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 25px;
+            letter-spacing: 1px;
+            z-index: 1;
+        }
+
+        /* --- Glass Tray --- */
+        .tray {
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: fit-content;
+            z-index: 10; /* อยู่เหนือพื้นหลัง แต่อยู่ใต้ Overlay */
+        }
+
+        /* --- The Shot Glass --- */
+        .glass-wrapper {
+            position: relative;
+            width: 70px;
+            height: 90px;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .glass-wrapper:active { transform: scale(0.9); }
+
+        .glass-body {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
+            border: 1px solid rgba(255,255,255,0.3);
+            border-bottom: 4px solid rgba(255,255,255,0.5);
+            border-radius: 2px 2px 25px 25px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 15px rgba(0,0,0,0.3);
+        }
+
+        .glass-body::before {
+            content: '';
+            position: absolute;
+            top: 5px; left: 5px; bottom: 5px; width: 3px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            filter: blur(1px);
+        }
+
+        /* --- Liquid --- */
+        .liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 75%;
+            background: linear-gradient(to top, #fbc2eb 0%, #a6c1ee 100%);
+            box-shadow: 0 0 20px rgba(166, 193, 238, 0.6);
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .glass-wrapper:nth-child(3n+1) .liquid { background: linear-gradient(to top, #84fab0 0%, #8fd3f4 100%); box-shadow: 0 0 15px #84fab0; }
+        .glass-wrapper:nth-child(3n+2) .liquid { background: linear-gradient(to top, #fccb90 0%, #d57eeb 100%); box-shadow: 0 0 15px #d57eeb; }
+        .glass-wrapper:nth-child(3n+3) .liquid { background: linear-gradient(to top, #e0c3fc 0%, #8ec5fc 100%); box-shadow: 0 0 15px #8ec5fc; }
+
+        .bubble {
+            position: absolute;
+            bottom: 10px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+            animation: bubbles 1.5s infinite linear;
+        }
+
+        @keyframes bubbles {
+            0% { transform: translateY(0) scale(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-40px) scale(1); opacity: 0; }
+        }
+
+        /* --- States --- */
+        .drank .liquid { height: 0% !important; box-shadow: none; }
+        .drank { opacity: 0.5; pointer-events: none; }
+
+        .poison .glass-body {
+            border-color: var(--danger);
+            box-shadow: 0 0 30px var(--danger);
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        .poison .liquid {
+            background: var(--danger) !important;
+            box-shadow: 0 0 50px var(--danger);
+            height: 90%;
+        }
+
+        /* --- UI Controls --- */
+        .status-box {
+            height: 60px;
+            margin-top: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        #status {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .reset-btn {
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            padding: 12px 40px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+            transition: all 0.3s;
+            display: none;
+            z-index: 100; /* อยู่เหนือ Overlay */
+            position: relative;
+        }
+
+        /* --- OVERLAY "หมดแก้ว" --- */
+        .overlay-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0); /* เริ่มต้นซ่อนไว้ด้วยการย่อเล็กสุด */
+            font-family: 'Kanit', sans-serif;
+            font-weight: 900;
+            font-style: italic;
+            font-size: 15vw; /* ขนาดตามความกว้างจอ (ใหญ่มาก) */
+            color: #fff;
+            text-transform: uppercase;
+            white-space: nowrap;
+            pointer-events: none; /* กดทะลุได้ */
+            z-index: 999; /* อยู่บนสุด */
+            
+            /* Neon Glow Effect */
+            text-shadow: 
+                0 0 10px var(--danger),
+                0 0 20px var(--danger),
+                0 0 40px var(--danger),
+                0 0 80px var(--danger);
+            
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+        }
+
+        .overlay-text.show {
+            transform: translate(-50%, -50%) scale(1) rotate(-10deg); /* เด้งขึ้นมา + เอียงนิดๆ */
+            opacity: 1;
+            animation: pulseText 0.5s infinite alternate;
+        }
+
+        /* พื้นหลังแดงจางๆ ตอนโดน */
+        .bg-flash {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(255,0,0,0.4) 0%, transparent 70%);
+            z-index: 5;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+        }
+
+        @keyframes pulseText {
+            from { text-shadow: 0 0 20px var(--danger), 0 0 40px var(--danger); transform: translate(-50%, -50%) scale(1) rotate(-10deg); }
+            to { text-shadow: 0 0 40px var(--danger), 0 0 80px var(--danger); transform: translate(-50%, -50%) scale(1.1) rotate(-10deg); }
+        }
+
+        @media (max-width: 400px) {
+            .tray { gap: 15px; padding: 20px; }
+            .glass-wrapper { width: 60px; height: 80px; }
+            .overlay-text { font-size: 20vw; } /* มือถือให้ใหญ่กว่าเดิม */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-flash" id="bgFlash"></div>
+    <div class="overlay-text" id="overlayText">หมดแก้ว!</div>
+
+    <h1>NEON ROULETTE</h1>
+    <p class="subtitle">เลือกแก้วของคุณ... แล้ววัดดวงกัน</p>
+
+    <div class="tray" id="tray">
+        </div>
+
+    <div class="status-box">
+        <div id="status">แตะเพื่อดื่ม...</div>
+        <button class="reset-btn" id="resetBtn" onclick="initGame()">RESTART</button>
+    </div>
+
+    <script>
+        const totalGlasses = 9;
+        let trapIndex = -1;
+        let isGameOver = false;
+
+        const tray = document.getElementById('tray');
+        const statusText = document.getElementById('status');
+        const resetBtn = document.getElementById('resetBtn');
+        const overlayText = document.getElementById('overlayText');
+        const bgFlash = document.getElementById('bgFlash');
+
+        function initGame() {
+            isGameOver = false;
+            tray.innerHTML = '';
+            statusText.textContent = "แตะเพื่อดื่ม...";
+            statusText.style.color = "#fff";
+            statusText.style.display = "block";
+            resetBtn.style.display = "none";
+            
+            // ซ่อน Overlay
+            overlayText.classList.remove('show');
+            bgFlash.style.opacity = '0';
+
+            trapIndex = Math.floor(Math.random() * totalGlasses);
+
+            for (let i = 0; i < totalGlasses; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'glass-wrapper';
+                
+                const bubblesHTML = `
+                    <div class="bubble" style="left: 20%; width: 4px; height: 4px; animation-delay: 0s;"></div>
+                    <div class="bubble" style="left: 60%; width: 6px; height: 6px; animation-delay: 0.5s;"></div>
+                    <div class="bubble" style="left: 40%; width: 3px; height: 3px; animation-delay: 1s;"></div>
+                `;
+
+                wrapper.innerHTML = `
+                    <div class="glass-body">
+                        <div class="liquid">
+                            ${bubblesHTML}
+                        </div>
+                    </div>
+                `;
+
+                wrapper.onclick = () => handleGlassClick(wrapper, i);
+                tray.appendChild(wrapper);
+            }
+        }
+
+        function handleGlassClick(wrapper, index) {
+            if (isGameOver || wrapper.classList.contains('drank')) return;
+
+            if (index === trapIndex) {
+                // --- Game Over ---
+                isGameOver = true;
+                wrapper.classList.add('poison');
+                statusText.style.display = "none";
+                resetBtn.style.display = "block";
+                
+                // แสดง Overlay "หมดแก้ว"
+                overlayText.classList.add('show');
+                bgFlash.style.opacity = '1';
+                
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 500]);
+
+            } else {
+                // --- Safe ---
+                wrapper.classList.add('drank');
+                const msgs = ["รอด!", "อร่อย~", "หวานเจี๊ยบ", "ผ่าน!", "อีกแก้วมั้ย?", "ชิลๆ"];
+                statusText.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+                statusText.style.color = "#00f3ff";
+            }
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
